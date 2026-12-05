@@ -2007,7 +2007,7 @@
       var prepared = await preparedHar(inCaptureOrder());
       if (opening !== state.opening) return;
       // A copy of a HAR gets its own name, so it isn't mistaken for the original.
-      var suffix = !state.log ? '' : (redact.checked || mask.checked) ? '-cleaned' : '-copy';
+      var suffix = mask.checked ? '-cleaned' : !state.log ? '' : redact.checked ? '-cleaned' : '-copy';
       download(new Blob([JSON.stringify(prepared.har, null, 2)], { type: 'application/json' }), state.fileName + suffix + '.har');
       downloadNote.textContent = prepared.notes.join(' ');
     } catch (e) {
