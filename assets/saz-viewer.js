@@ -1404,7 +1404,9 @@
 
   // Only SAZ files need DecompressionStream; HAR files open without it.
   var canUnzip = typeof DecompressionStream !== 'undefined';
-  if (!canUnzip) sample.disabled = true;
+  var samplePath = sample.getAttribute('data-src') || '';
+  // Only a SAZ sample needs the browser's unzip support.
+  if (!canUnzip && /\.saz$/i.test(samplePath)) sample.disabled = true;
 
   input.addEventListener('change', function () {
     if (input.files && input.files[0]) open(input.files[0]);
@@ -1435,10 +1437,10 @@
     var request = ++state.opening;
     status.textContent = 'Loading the sample\u2026';
     try {
-      var response = await fetch(sample.getAttribute('data-src'));
+      var response = await fetch(samplePath);
       if (!response.ok) throw new Error('HTTP ' + response.status);
       var blob = await response.blob();
-      if (request === state.opening) open(new File([blob], 'sample.saz'));
+      if (request === state.opening) open(new File([blob], samplePath.split('/').pop() || 'sample.saz'));
     } catch (e) {
       if (request === state.opening) status.textContent = 'The sample couldn\'t be loaded. Check your connection and try again.';
     }

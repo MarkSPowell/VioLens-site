@@ -1,0 +1,275 @@
+{
+ "constants": {
+  "logCaptureMode": "Default",
+  "logEventTypes": {
+   "REQUEST_ALIVE": 10,
+   "URL_REQUEST_START_JOB": 11,
+   "HTTP_TRANSACTION_SEND_REQUEST_HEADERS": 12,
+   "HTTP_TRANSACTION_HTTP2_SEND_REQUEST_HEADERS": 13,
+   "HTTP_TRANSACTION_QUIC_SEND_REQUEST_HEADERS": 14,
+   "HTTP_TRANSACTION_READ_RESPONSE_HEADERS": 15,
+   "URL_REQUEST_JOB_BYTES_READ": 16,
+   "URL_REQUEST_JOB_FILTERED_BYTES_READ": 17,
+   "URL_REQUEST_REDIRECTED": 18,
+   "HTTP_CACHE_READ_DATA": 19,
+   "CANCELLED": 20
+  },
+  "logSourceType": {
+   "URL_REQUEST": 1,
+   "SOCKET": 2
+  },
+  "logEventPhase": {
+   "PHASE_NONE": 0,
+   "PHASE_BEGIN": 1,
+   "PHASE_END": 2
+  },
+  "netError": {
+   "ERR_NAME_NOT_RESOLVED": -105,
+   "ERR_IO_PENDING": -1
+  },
+  "timeTickOffset": 1767225600000
+ },
+ "events": [
+  {
+   "phase": 1,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "100",
+   "type": 11,
+   "params": {
+    "url": "http://shop.example.com/old",
+    "method": "GET",
+    "upload_id": "-1"
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "101",
+   "type": 12,
+   "params": {
+    "line": "GET /old HTTP/1.1\r\n",
+    "headers": [
+     "Host: shop.example.com",
+     "cookie: [13 bytes were stripped]"
+    ]
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "110",
+   "type": 15,
+   "params": {
+    "headers": [
+     "HTTP/1.1 301 Moved",
+     "Location: https://shop.example.com/new"
+    ]
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "111",
+   "type": 18,
+   "params": {
+    "location": "https://shop.example.com/new"
+   }
+  },
+  {
+   "phase": 1,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "112",
+   "type": 11,
+   "params": {
+    "url": "https://shop.example.com/new",
+    "method": "GET"
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "113",
+   "type": 14,
+   "params": {
+    "headers": [
+     ":method: GET",
+     ":authority: shop.example.com"
+    ]
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "120",
+   "type": 15,
+   "params": {
+    "headers": [
+     "HTTP/1.1 200",
+     "content-type: application/json",
+     "content-encoding: gzip"
+    ]
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "121",
+   "type": 16,
+   "params": {
+    "bytes": "H4sIAOzrE2sC/6tWys9WsjKsBQAJjFQQCAAAAA=="
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "122",
+   "type": 17,
+   "params": {
+    "bytes": "eyJvayI6"
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "123",
+   "type": 17,
+   "params": {
+    "bytes": "MX0="
+   }
+  },
+  {
+   "phase": 2,
+   "source": {
+    "id": 1,
+    "type": 1
+   },
+   "time": "130",
+   "type": 10
+  },
+  {
+   "phase": 1,
+   "source": {
+    "id": 2,
+    "type": 1
+   },
+   "time": "200",
+   "type": 11,
+   "params": {
+    "url": "https://gone.example.com/api/old",
+    "method": "POST",
+    "upload_id": "7"
+   }
+  },
+  {
+   "phase": 2,
+   "source": {
+    "id": 2,
+    "type": 1
+   },
+   "time": "210",
+   "type": 11,
+   "params": {
+    "net_error": -105
+   }
+  },
+  {
+   "phase": 2,
+   "source": {
+    "id": 2,
+    "type": 1
+   },
+   "time": "211",
+   "type": 10,
+   "params": {
+    "net_error": -105
+   }
+  },
+  {
+   "phase": 1,
+   "source": {
+    "id": 3,
+    "type": 1
+   },
+   "time": "300",
+   "type": 11,
+   "params": {
+    "url": "https://shop.example.com/cached",
+    "method": "GET"
+   }
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 3,
+    "type": 1
+   },
+   "time": "301",
+   "type": 19
+  },
+  {
+   "phase": 0,
+   "source": {
+    "id": 3,
+    "type": 1
+   },
+   "time": "302",
+   "type": 16,
+   "params": {
+    "bytes": "@@@"
+   }
+  },
+  {
+   "phase": 2,
+   "source": {
+    "id": 3,
+    "type": 1
+   },
+   "time": "303",
+   "type": 10
+  },
+  {
+   "phase": 1,
+   "source": {
+    "id": 4,
+    "type": 1
+   },
+   "time": "400",
+   "type": 11,
+   "params": {
+    "url": "https://shop.example.com/hang",
+    "method": "GET"
+   }
+  }
+ ],
+ "polledData": {}
+}

@@ -1,0 +1,16 @@
+{%- comment -%} The list of viewer pages, shown at the end of each. page.url is left out of it. {%- endcomment -%}
+<h2>More free tools</h2>
+<ul class="tool-links">
+{%- if page.url != '/saz-viewer/' %}
+  <li><a href="{{ '/saz-viewer/' | relative_url }}">SAZ viewer</a>: open a Fiddler <code>.saz</code> file and save it as HAR.</li>
+{%- endif %}
+{%- if page.url != '/har-viewer/' %}
+  <li><a href="{{ '/har-viewer/' | relative_url }}">HAR viewer and cleaner</a>: read a <code>.har</code> file and remove cookies before you share it.</li>
+{%- endif %}
+{%- if page.url != '/har-to-saz/' %}
+  <li><a href="{{ '/har-to-saz/' | relative_url }}">HAR to SAZ converter</a>: turn a browser's HAR export into a Fiddler session archive.</li>
+{%- endif %}
+{%- if page.url != '/netlog-viewer/' %}
+  <li><a href="{{ '/netlog-viewer/' | relative_url }}">NetLog viewer</a>: read a Chrome or Edge <code>net-export</code> log.</li>
+{%- endif %}
+</ul>

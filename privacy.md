@@ -47,7 +47,7 @@ VioLens can run FiddlerScript files and extensions that you choose to load. They
 
 violens.dev doesn't use cookies, analytics, advertising or tracking of any kind, and it doesn't load anything from other websites. The fonts, images and video are all served from this site.
 
-The [SAZ viewer]({{ '/saz-viewer/' | relative_url }}) reads the file you open with JavaScript in your browser, on your computer. The file isn't uploaded to this site or anywhere else.
+The [SAZ viewer]({{ '/saz-viewer/' | relative_url }}), [HAR viewer]({{ '/har-viewer/' | relative_url }}), [HAR to SAZ converter]({{ '/har-to-saz/' | relative_url }}) and [NetLog viewer]({{ '/netlog-viewer/' | relative_url }}) read the file you open with JavaScript in your browser, on your computer. The file isn't uploaded to this site or anywhere else.
 
 The site is hosted on [GitHub Pages](https://pages.github.com/). Like any web host, GitHub may record technical information, such as your IP address, when your browser requests a page, for security and to keep the service running. I can't see or access those records. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) explains how GitHub handles them.
 

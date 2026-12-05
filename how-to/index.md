@@ -15,3 +15,5 @@ description: Step-by-step guides to debugging web traffic with VioLens, a free H
   <li><a href="{{ g.url | relative_url }}">{{ g.title }}</a><p>{{ g.summary | default: g.description }}</p></li>
 {%- endfor %}
 </ul>
+
+{% include viewer-tools.html %}

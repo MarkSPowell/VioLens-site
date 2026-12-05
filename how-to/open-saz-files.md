@@ -35,7 +35,7 @@ Bodies are saved decompressed, as text where they're text, and the timings are i
 
 ## Convert HAR to SAZ
 
-It works the other way too. Choose **File > Import HAR** to load a `.har` file, such as one exported from Chrome or Edge, then **File > Save SAZ**.
+It works the other way too. Choose **File > Import HAR** to load a `.har` file, such as one exported from Chrome or Edge, then **File > Save SAZ**. For a one-off, the [HAR to SAZ converter]({{ '/har-to-saz/' | relative_url }}) does it in your browser.
 
 The same goes for packet captures. **File > Import Packet Capture** reads the plain HTTP in a `.pcap` or `.pcapng` file from Wireshark or tcpdump, so you can save that as SAZ or HAR too. HTTPS in a packet capture is encrypted, so it's skipped.
 

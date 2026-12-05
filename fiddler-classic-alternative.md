@@ -89,6 +89,8 @@ It also does a few things Fiddler Classic never did. It runs on Mac and Linux, c
 
 When you're done, you can remove Fiddler's root certificate from your computer if you no longer use Fiddler Classic.
 
+Moving a whole team? [This checklist]({{ '/how-to/move-from-fiddler-classic/' | relative_url }}) covers shared captures, scripts and rules.
+
 ## Questions
 
 {% include faq.html %}

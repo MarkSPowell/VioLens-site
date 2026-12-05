@@ -1,0 +1,43 @@
+{%- comment -%}
+  The file viewer shared by /saz-viewer/, /har-viewer/, /har-to-saz/ and
+  /netlog-viewer/. The script in assets/saz-viewer.js finds everything by id.
+  Each page sets app_name in its front matter, and may pass:
+    hint        the line above the file picker
+    sample      the sample file's path (default /assets/sample.saz)
+    sample_name what to call it in the button text
+{%- endcomment -%}
+{%- assign sample_path = include.sample | default: '/assets/sample.saz' -%}
+  <div class="sv-drop" id="sv-drop">
+    <p class="sv-drop-hint">{{ include.hint | default: 'Drop a SAZ, HAR or NetLog file anywhere on this page, or' }}</p>
+    <label class="button primary sv-pick">Choose a file<input type="file" id="sv-file" accept=".saz,.har,.json,.jsonl,application/zip"></label>
+    <p class="sv-sample">No file handy? <button type="button" class="sv-link" id="sv-sample" data-src="{{ sample_path | relative_url }}">Try a sample{% if include.sample_name %} {{ include.sample_name }}{% endif %}</button></p>
+    <p class="sv-status" id="sv-status" role="status" aria-live="polite"></p>
+    <noscript><p class="sv-status">The viewer needs JavaScript. Or <a href="{{ '/download/' | relative_url }}">download VioLens</a> to open SAZ and HAR files on your computer.</p></noscript>
+  </div>
+
+  <section class="sv-results" id="sv-results" hidden>
+    <div class="sv-warning" id="sv-warning" hidden></div>
+    <div class="sv-toolbar">
+      <input type="search" id="sv-filter" placeholder="Filter by URL, method, status or type" aria-label="Filter sessions">
+      <span class="sv-count" id="sv-count"></span>
+      <span class="buttons">
+        <button type="button" class="button primary" id="sv-har">Download HAR</button>
+        <button type="button" class="button" id="sv-saz" hidden>Download SAZ</button>
+        <button type="button" class="button" id="sv-another">Open another file</button>
+      </span>
+    </div>
+    <label class="sv-redact"><input type="checkbox" id="sv-redact"> Remove cookies and sign-in headers from downloads. Tokens or personal data in URLs, bodies, comments and elsewhere are kept, so check the file before you share it.</label>
+    <p class="sv-note" id="sv-download-note" role="status"></p>
+    <div class="sv-scan" id="sv-scan-area">
+      <button type="button" class="button" id="sv-scan">Check for leftover secrets</button>
+      <div id="sv-scan-results" role="status"></div>
+    </div>
+    <div class="sv-table-scroll">
+      <table class="sv-table">
+        <thead><tr><th><button type="button" class="sv-sort" data-sort="number">#</button></th><th><button type="button" class="sv-sort" data-sort="status">Result</button></th><th><button type="button" class="sv-sort" data-sort="method">Method</button></th><th><button type="button" class="sv-sort" data-sort="host">Host</button></th><th><button type="button" class="sv-sort" data-sort="url">URL</button></th><th><button type="button" class="sv-sort" data-sort="size">Body</button></th><th><button type="button" class="sv-sort" data-sort="type">Content-Type</button></th></tr></thead>
+        <tbody id="sv-rows"></tbody>
+      </table>
+    </div>
+    <p class="sv-hint">Click a session, or use the arrow keys, to see its headers and body.</p>
+    <div class="sv-detail" id="sv-detail" hidden></div>
+  </section>

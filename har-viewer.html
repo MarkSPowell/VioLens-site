@@ -1,0 +1,72 @@
+---
+layout: default
+title: HAR file viewer
+app_name: VioLens HAR viewer and cleaner
+seo_title: "HAR File Viewer Online: Open a HAR and Remove Cookies · VioLens"
+description: Open a .har file in your browser to read requests, headers and bodies, remove cookies and sign-in headers, and check for secrets. Free, with no upload.
+faq:
+  - q: How do I open a HAR file?
+    a: |
+      Click **Choose a file** above, or drop the `.har` file on this page. Each request appears as a row with its status, method, host, URL and size. Click a row to see its headers, cookies, body and timings. A HAR file is plain JSON, so a text editor opens it too, but it's hard to read that way.
+  - q: How do I get a HAR file from my browser?
+    a: |
+      In Chrome or Edge, press **F12**, open the **Network** tab, turn on **Preserve log**, reproduce the problem, then use the export (download) button and choose **Export HAR**. In Firefox, open the **Network** tab, reproduce the problem, right-click a request and choose **Save All As HAR**.
+  - q: Does Chrome already remove cookies from a HAR file?
+    a: |
+      Since version 130, Chrome and Edge export a sanitized HAR by default, without `Cookie`, `Set-Cookie` and `Authorization` headers. That doesn't cover everything. Tokens often sit in URLs and request bodies, and anyone can turn on the DevTools setting that includes sensitive data. Run the check on this page before you send a file.
+  - q: How do I remove cookies from a HAR file?
+    a: |
+      Open the file here, tick **Remove cookies and sign-in headers from downloads**, then click **Download cleaned HAR**. The values of cookie, `Set-Cookie`, `Authorization`, `Proxy-Authorization`, `X-API-Key`, `X-Auth-Token`, CSRF and Amazon security-token headers become `[removed]`, and the cookie lists are emptied. Your original file isn't changed.
+  - q: What stays in a cleaned HAR file?
+    a: |
+      Everything else: URLs and query strings, request and response bodies, comments, WebSocket messages, other headers and any extra fields. A password in a form body or a token in a URL is still there. Use **Check for leftover secrets** and look through the file before you share it.
+  - q: Is it safe to open a HAR file on a website?
+    a: |
+      Only if the site doesn't upload it. This page reads the file with JavaScript in your browser and sends nothing anywhere. You can confirm that in your browser's developer tools: the Network tab stays empty when you open a file. A HAR file can hold session cookies and passwords, so think twice before uploading one to any site.
+  - q: Why are response bodies missing from my HAR file?
+    a: |
+      Some tools and settings leave bodies out, and browsers don't keep bodies for every request, such as ones that were cached or redirected. This page says when a body isn't in the file. A HAR file can't hold what it never recorded.
+  - q: How large a HAR file can I open?
+    a: |
+      Up to 256 MB. For something larger, filter the requests in your browser's developer tools before you export, or export in parts.
+  - q: Can I turn a HAR file into a SAZ file?
+    a: |
+      Yes. Open the file here and click **Download SAZ**. The [HAR to SAZ converter](/har-to-saz/) explains what carries over.
+---
+<article class="wrap tool-page" id="sv">
+  <h1>Open and clean HAR files in your browser</h1>
+  <p class="lede">Read a <code>.har</code> file request by request, remove its cookies and sign-in headers, and check what's left before you send it to anyone. This page reads the file on your computer. It isn't uploaded anywhere.</p>
+
+{% include viewer-tool.html hint="Drop a HAR file anywhere on this page, or" sample="/assets/sample.har" sample_name="HAR file" %}
+
+  <section class="sv-more">
+    <h2>How to view a HAR file</h2>
+    <ol>
+      <li>Choose your <code>.har</code> file above, or drop it on the page.</li>
+      <li>Filter the list by URL, method, status or type, and sort it by any column.</li>
+      <li>Click a request to see its headers, body and timings.</li>
+    </ol>
+
+    <h2>Before you share a HAR file</h2>
+    <p>Support teams often ask for a HAR file, and it can hold more than you expect: session cookies, sign-in tokens, form fields with passwords and personal data. A few minutes of care helps:</p>
+    <ol>
+      <li>Filter the list down to the requests that show the problem, then download only those.</li>
+      <li>Tick <strong>Remove cookies and sign-in headers from downloads</strong>.</li>
+      <li>Click <strong>Check for leftover secrets</strong> and look at each result. It points out likely tokens, keys and fields named like passwords. It can miss things, so finding nothing doesn't show a file is safe.</li>
+      <li>Send the cleaned file to people you trust, and tell them to delete it when they're done.</li>
+    </ol>
+
+    <h2>Need more than a quick look?</h2>
+    <p>The <a href="{{ '/download/' | relative_url }}">VioLens app</a> imports HAR files and lets you search inside bodies, compare two requests side by side, replay and edit requests, and capture new traffic. It's an open source alternative to Fiddler Classic, free for any use, for Windows, Mac and Linux.</p>
+    <div class="buttons">
+      <a class="button primary" href="{{ '/download/' | relative_url }}">Download VioLens</a>
+      <a class="button" href="/har-to-saz/">Convert HAR to SAZ</a>
+    </div>
+
+    <h2>Questions</h2>
+    {% include faq.html %}
+
+    {% include viewer-tools.html %}
+  </section>
+</article>
+{% include viewer-end.html %}

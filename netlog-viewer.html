@@ -1,0 +1,60 @@
+---
+layout: default
+title: NetLog viewer
+app_name: VioLens NetLog viewer
+seo_title: "Chrome net-export Viewer: Open a NetLog .json File Online · VioLens"
+description: Open a Chrome or Edge net-export (NetLog) .json or .jsonl file in your browser to see its URL requests, headers, redirects and errors. Free, with no upload.
+faq:
+  - q: How do I open a NetLog file?
+    a: |
+      Choose the `.json` or `.jsonl` file that `chrome://net-export` or `edge://net-export` saved, or drop it on this page. The URL requests appear as rows. Click one to see its headers, redirects, network error and, if the log has it, its response body.
+  - q: What is the difference between .json and .jsonl?
+    a: |
+      Both hold the same kind of log. A `.json` file is one JSON document, and a `.jsonl` file has one JSON record per line, so it can be written as the capture runs and read even if the capture was cut short. This page reads both.
+  - q: Why does my log show no bodies?
+    a: |
+      A NetLog keeps response bodies only if you turned on **Include raw bytes** when you captured it. That option also records cookies and sign-in details. Requests answered from the browser's cache may have no status or headers in the log either. This page doesn't show request bodies from a NetLog.
+  - q: What does "Strip private information" do?
+    a: |
+      It's the default capture setting. It removes cookies and credentials from the log. The log still shows which sites you visited, so share it only with someone you trust.
+  - q: Can I remove cookies from a NetLog or convert it to HAR?
+    a: |
+      No. Sensitive data can appear in many places in a NetLog, and this page can't find all of it reliably, so treat a log captured with cookies or raw bytes as private. To share traffic, capture a HAR file instead and use the [HAR cleaner](/har-viewer/).
+  - q: Where are the DNS and socket events?
+    a: |
+      This page lists URL requests only. For DNS lookups, sockets, TLS and other low-level events, use Chromium's [NetLog viewer](https://netlog-viewer.appspot.com/).
+  - q: Is my log uploaded?
+    a: |
+      No. This page reads the file with JavaScript in your browser, and nothing is sent to violens.dev or anyone else.
+---
+<article class="wrap tool-page" id="sv">
+  <h1>Open a Chrome or Edge net-export log in your browser</h1>
+  <p class="lede">See the requests in a NetLog file saved by <code>chrome://net-export</code> or <code>edge://net-export</code>: URLs, headers, redirects and network errors. This page reads the file on your computer. It isn't uploaded anywhere.</p>
+
+{% include viewer-tool.html hint="Drop a NetLog file anywhere on this page, or" sample="/assets/sample-netlog.json" sample_name="NetLog file" %}
+
+  <section class="sv-more">
+    <h2>How to capture a NetLog</h2>
+    <ol>
+      <li>Open <code>chrome://net-export</code> in Chrome, or <code>edge://net-export</code> in Edge.</li>
+      <li>Pick what to include. The default strips private information. <strong>Include cookies and credentials</strong> and <strong>Include raw bytes</strong> keep more, which is what you need for response bodies, and they make the log private.</li>
+      <li>Click <strong>Start Logging to Disk</strong> and choose where to save the file.</li>
+      <li>Reproduce the problem in another tab, then return and click <strong>Stop Logging</strong>.</li>
+    </ol>
+
+    <h2>What this page shows</h2>
+    <p>The URL requests in the log, with their request and response headers, redirects, network errors and response bodies where the log has them. It leaves out DNS, socket and other network events. A capture that was cut short, or has damaged parts, opens with a note about what's missing.</p>
+
+    <h2>Need more than a quick look?</h2>
+    <p>The <a href="{{ '/download/' | relative_url }}">VioLens app</a> captures HTTP and HTTPS traffic itself, so you can see requests, bodies and timings without a browser setting. It's an open source alternative to Fiddler Classic, free for any use, for Windows, Mac and Linux.</p>
+    <div class="buttons">
+      <a class="button primary" href="{{ '/download/' | relative_url }}">Download VioLens</a>
+    </div>
+
+    <h2>Questions</h2>
+    {% include faq.html %}
+
+    {% include viewer-tools.html %}
+  </section>
+</article>
+{% include viewer-end.html %}

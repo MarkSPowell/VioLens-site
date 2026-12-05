@@ -1,0 +1,63 @@
+---
+layout: default
+title: HAR to SAZ converter
+app_name: VioLens HAR to SAZ converter
+seo_title: "HAR to SAZ Converter: Convert a HAR File to Fiddler SAZ Online"
+description: Convert a .har file to a Fiddler .saz session archive in your browser, with cookies removed if you like. Free, with no upload.
+faq:
+  - q: How do I convert a HAR file to SAZ?
+    a: |
+      Open the `.har` file on this page, filter out any requests you don't want, and click **Download SAZ**. You get a new `.saz` file and your HAR file isn't changed. Tick **Remove cookies and sign-in headers from downloads** first if the file is going to someone else.
+  - q: Do I need Fiddler to convert it?
+    a: |
+      No. The conversion happens in your browser. To open the `.saz` file afterward you need a tool that reads them: [VioLens](/download/) is free and opens SAZ files on Windows, Mac and Linux, and Fiddler Classic reads them on Windows.
+  - q: Will Fiddler open the SAZ file this page makes?
+    a: |
+      It's written in the same layout VioLens and Fiddler use: a `raw` folder with a request, a response and a timing file for each session. I've tested the files in VioLens. If one won't open in Fiddler, please [tell me on GitHub](https://github.com/MarkSPowell/VioLens/issues) and include what you did.
+  - q: What is lost in the conversion?
+    a: |
+      WebSocket messages aren't saved in the SAZ, and neither are the page groups or other extra fields in the HAR file. A body the HAR file never recorded stays missing. The page tells you how many sessions that affects after you download.
+  - q: Why do the headers differ from the HAR file?
+    a: |
+      HAR files keep response bodies already decompressed, so the `Content-Encoding` and `Transfer-Encoding` headers would now be wrong. They're taken out, and `Content-Length` is set to the length of the body that's saved. HTTP/2 pseudo-headers such as `:authority` are dropped, and the `Host` header is added if the file doesn't have one.
+  - q: Are the timings kept?
+    a: |
+      Yes. The blocked, DNS, connect, TLS, send, wait and receive times in the HAR file become the session timers in the SAZ, so the timeline looks right when you open it.
+  - q: Is my file uploaded?
+    a: |
+      No. The page builds the SAZ file with JavaScript on your computer, and nothing is sent to violens.dev or anyone else.
+  - q: Can I convert SAZ to HAR as well?
+    a: |
+      Yes. Open a `.saz` file on the [SAZ viewer](/saz-viewer/) page and click **Download HAR**.
+---
+<article class="wrap tool-page" id="sv">
+  <h1>Convert a HAR file to SAZ in your browser</h1>
+  <p class="lede">Turn a <code>.har</code> file from Chrome, Edge or Firefox into a Fiddler <code>.saz</code> session archive, so you can open it in VioLens or Fiddler. This page does the conversion on your computer. The file isn't uploaded anywhere.</p>
+
+{% include viewer-tool.html hint="Drop a HAR file anywhere on this page, or" sample="/assets/sample.har" sample_name="HAR file" %}
+
+  <section class="sv-more">
+    <h2>How to convert HAR to SAZ</h2>
+    <ol>
+      <li>Choose your <code>.har</code> file above, or drop it on the page.</li>
+      <li>Use the filter to narrow the list to the requests you want. Only the ones shown are saved.</li>
+      <li>Optional: tick <strong>Remove cookies and sign-in headers from downloads</strong>, and run <strong>Check for leftover secrets</strong>.</li>
+      <li>Click <strong>Download SAZ</strong>.</li>
+    </ol>
+
+    <h2>Open the SAZ file</h2>
+    <ul>
+      <li><strong>VioLens:</strong> choose <strong>File &gt; Open SAZ</strong>. The sessions appear as if they'd just been captured. <a href="{{ '/how-to/open-saz-files/' | relative_url }}">How to open SAZ files</a></li>
+      <li><strong>Fiddler Classic:</strong> choose <strong>File &gt; Load Archive</strong>.</li>
+    </ul>
+
+    <h2>What carries over</h2>
+    <p>Each request becomes one session, with its method, URL, HTTP version, headers, status, bodies, timings and any comment. Bodies that were saved as base64 in the HAR file come back as the original bytes. WebSocket messages, page groups and other extra fields aren't saved in a SAZ, and a body the HAR file didn't record stays missing.</p>
+
+    <h2>Questions</h2>
+    {% include faq.html %}
+
+    {% include viewer-tools.html %}
+  </section>
+</article>
+{% include viewer-end.html %}
