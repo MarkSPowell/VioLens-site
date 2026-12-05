@@ -29,6 +29,7 @@
     <label class="sv-redact"><input type="checkbox" id="sv-redact"> Remove cookies and sign-in headers from downloads. Tokens or personal data in URLs, bodies, comments and elsewhere are kept, so check the file before you share it.</label>
     <p class="sv-note" id="sv-download-note" role="status"></p>
     <div class="sv-scan" id="sv-scan-area">
+      <label class="sv-redact"><input type="checkbox" id="sv-mask"> Also replace the likely secrets the check finds with [removed] in downloads: values named like <code>password</code> or <code>token</code>, keys, and tokens in URLs and bodies. It can miss some, so check the result.</label>
       <button type="button" class="button" id="sv-scan">Check for leftover secrets</button>
       <div id="sv-scan-results" role="status"></div>
     </div>

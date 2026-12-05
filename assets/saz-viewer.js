@@ -1168,7 +1168,7 @@
     ['Google API key', /(?<![A-Za-z0-9_-])AIza[A-Za-z0-9_-]{35}/g],
     ['Slack token', /(?<![A-Za-z0-9-])xox[abprs]-[A-Za-z0-9-]{10,}/g],
     ['Stripe live key', /(?<![A-Za-z0-9_])[sr]k_live_[A-Za-z0-9]{16,}/g],
-    ['Private key', /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/g],
+    ['Private key', /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----(?:[\s\S]*?-----END (?:[A-Z]+ )?PRIVATE KEY-----)?/g],
     ['Bearer token', /(?<![A-Za-z0-9])Bearer +[A-Za-z0-9._~+\/=-]{16,}/g],
     ['Password in a URL', /:\/\/[^\/\s:@"'?#]{1,256}:[^\/\s@"'?#]{1,256}@/g]
   ];
@@ -1187,7 +1187,7 @@
   // Searches a HAR as it would be downloaded. Findings never include the
   // whole value. numbers[i] is the session number of entry i.
   async function scanHar(har, numbers) {
-    var findings = [], seen = new Set(), unsearched = 0, truncated = false;
+    var findings = [], seen = new Set(), secrets = new Set(), unsearched = 0, truncated = false;
 
     for (var i = 0; i < har.log.entries.length; i++) {
       scanEntry(har.log.entries[i], numbers[i]);
@@ -1195,19 +1195,35 @@
     }
     // Page titles and other fields outside the entries.
     Object.keys(har.log).forEach(function (key) { if (key !== 'entries') walk(har.log[key], null, 'File field "' + key + '"', 0); });
-    return { findings: findings, truncated: truncated, unsearched: unsearched };
+    // values is for masking only: the page never shows it.
+    return { findings: findings, truncated: truncated, unsearched: unsearched, values: Array.from(secrets) };
 
-    function report(number, where, kind, value, preview) {
+    // secret is the part of the value to mask, when that isn't all of it.
+    function report(number, where, kind, value, preview, secret) {
       var key = number + '\n' + value;
       if (seen.has(key)) return;
       if (findings.length >= MAX_FINDINGS) { truncated = true; return; }
       seen.add(key);
+      [].concat(secret === undefined ? value : secret).forEach(function (s) { secrets.add(s); });
       findings.push({ number: number, where: where, kind: kind,
         preview: (preview ? value.slice(0, 4) + '… ' : '') + '(' + value.length + ' characters)' });
     }
 
-    function named(number, where, name, value) {
-      if (secretName(name) && holdsValue(value)) report(number, where, 'Value named "' + String(name).slice(0, 60) + '"', value, false);
+    // raw is how the value was written, such as with %20, when that differs.
+    function named(number, where, name, value, raw) {
+      if (secretName(name) && holdsValue(value)) {
+        report(number, where, 'Value named "' + String(name).slice(0, 60) + '"', value, false, raw === undefined || raw === value ? undefined : [value, raw]);
+      }
+    }
+
+    // Web addresses inside any text, such as a page's links or a comment.
+    function urls(number, where, text) {
+      if (text.indexOf('://') < 0 || !/[?#]/.test(text)) return;
+      var re = /(?:https?|wss?):\/\/[^\s"'<>\\]+/gi, found;
+      while (!truncated && (found = re.exec(text))) {
+        var cut = found[0].search(/[?#]/);
+        if (cut >= 0) pairs(number, where, found[0].slice(cut + 1));
+      }
     }
 
     function patterns(number, where, text) {
@@ -1215,8 +1231,15 @@
         var re = p[1], match;
         re.lastIndex = 0;
         while (!truncated && (match = re.exec(text))) {
+          var secret;
+          if (p[0] === 'Password in a URL') {
+            // ://name:password@ : only the password is masked.
+            var inner = match[0].slice(3, -1);
+            secret = inner.slice(inner.indexOf(':') + 1);
+            if (secret === MASK) continue;
+          }
           // Show none of a password or private key, not even its start.
-          report(number, where, p[0], match[0], p[0] !== 'Password in a URL' && p[0] !== 'Private key');
+          report(number, where, p[0], match[0], p[0] !== 'Password in a URL' && p[0] !== 'Private key', secret);
         }
       });
     }
@@ -1227,7 +1250,7 @@
         var equals = pair.indexOf('=');
         if (equals > 0) {
           var value = unescapeQuery(pair.slice(equals + 1));
-          named(number, where, unescapeQuery(pair.slice(0, equals)), value);
+          named(number, where, unescapeQuery(pair.slice(0, equals)), value, pair.slice(equals + 1));
           if (value !== pair.slice(equals + 1)) patterns(number, where, value);
         }
       });
@@ -1241,6 +1264,7 @@
         if (parsed !== undefined) walk(parsed, number, where, 0);
       }
       if (/x-www-form-urlencoded/i.test(type || '')) pairs(number, where, value);
+      urls(number, where, value);
       patterns(number, where, value);
     }
 
@@ -1248,7 +1272,7 @@
     function walk(value, number, where, depth) {
       if (depth > 40) { unsearched++; return; }
       if (typeof value === 'string') {
-        if (/^(https?|wss?):\/\//i.test(value) && /[?#]/.test(value)) pairs(number, where, value.replace(/^[^?#]*[?#]/, ''));
+        urls(number, where, value);
         patterns(number, where, value);
       } else if (Array.isArray(value)) {
         value.forEach(function (item) { walk(item, number, where, depth + 1); });
@@ -1328,8 +1352,108 @@
     }
   }
 
+  // ---------------------------------------------------- masking found secrets
+
+  var MAX_MASKED_VALUES = 300;
+  var MIN_MASKED_LENGTH = 6;
+  var MASK = '[removed]';
+
+  // Finds the secrets in a HAR as it would be downloaded and replaces each
+  // one, wherever it appears in the file, with [removed]. Changes the HAR it's
+  // given, so pass a copy. Then looks again and reports what the search still
+  // finds, since a value can be written in a way that wasn't matched.
+  async function maskHar(har) {
+    var nothing = har.log.entries.map(function () { return null; });
+    var found = await scanHar(har, nothing);
+    var skipped = 0, rules = [];
+    found.values.forEach(function (value) {
+      // Short values would also match unrelated text, so they're left and reported.
+      if (value.length < MIN_MASKED_LENGTH) { skipped++; return; }
+      var forms = [value];
+      var encoded = encodeURIComponent(value);
+      if (encoded !== value) forms.push(encoded, encoded.replace(/%20/g, '+'));
+      rules.push({ forms: forms, used: false });
+    });
+    var overLimit = rules.length > MAX_MASKED_VALUES;
+    if (overLimit) { skipped += rules.length - MAX_MASKED_VALUES; rules.length = MAX_MASKED_VALUES; }
+    // The longest first, so a value that contains another is replaced whole.
+    var flat = [];
+    rules.forEach(function (rule) { rule.forms.forEach(function (form) { flat.push({ text: form, rule: rule }); }); });
+    flat.sort(function (a, b) { return b.text.length - a.text.length; });
+
+    var count = 0;
+    function maskText(text) {
+      if (text.length < MIN_MASKED_LENGTH) return text;
+      for (var i = 0; i < flat.length; i++) {
+        var form = flat[i].text, from = 0, at;
+        if (text.indexOf(form) < 0) continue;
+        var out = '';
+        while ((at = text.indexOf(form, from)) >= 0) {
+          var before = at > 0 ? text.charAt(at - 1) : '', after = text.charAt(at + form.length);
+          // Inside a longer word or token: not the same value.
+          if (/[A-Za-z0-9_-]/.test(before) || /[A-Za-z0-9_-]/.test(after)) {
+            out += text.slice(from, at + form.length);
+          } else {
+            out += text.slice(from, at) + MASK;
+            flat[i].rule.used = true;
+          }
+          from = at + form.length;
+        }
+        text = out + text.slice(from);
+      }
+      return text;
+    }
+
+    // A text body saved as base64 is changed as text and saved again.
+    function maskBase64(holder) {
+      var decoded;
+      try {
+        var binary = atob(holder.text), bytes = new Uint8Array(binary.length);
+        for (var j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j);
+        decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch (e) { return; }
+      var masked = maskText(decoded);
+      if (masked === decoded) return;
+      var data = new TextEncoder().encode(masked), text = '';
+      for (var k = 0; k < data.length; k += 8192) text += String.fromCharCode.apply(null, data.subarray(k, k + 8192));
+      holder.text = btoa(text);
+    }
+
+    function walkMask(node, depth) {
+      if (depth > 60) return;
+      if (Array.isArray(node)) {
+        for (var i = 0; i < node.length; i++) {
+          if (typeof node[i] === 'string') node[i] = maskText(node[i]); else walkMask(node[i], depth + 1);
+        }
+      } else if (isObject(node)) {
+        if (typeof node.text === 'string' && String(node.encoding).toLowerCase() === 'base64') maskBase64(node);
+        Object.keys(node).forEach(function (key) {
+          if (typeof node[key] === 'string') {
+            if (!(key === 'text' && String(node.encoding).toLowerCase() === 'base64')) node[key] = maskText(node[key]);
+          } else walkMask(node[key], depth + 1);
+        });
+      }
+    }
+
+    if (flat.length) {
+      var entries = har.log.entries;
+      for (var e = 0; e < entries.length; e++) {
+        walkMask(entries[e], 0);
+        if (e % 20 === 19) await new Promise(function (resolve) { setTimeout(resolve, 0); });
+      }
+      Object.keys(har.log).forEach(function (key) {
+        if (key !== 'entries') {
+          if (typeof har.log[key] === 'string') har.log[key] = maskText(har.log[key]); else walkMask(har.log[key], 0);
+        }
+      });
+    }
+    rules.forEach(function (rule) { if (rule.used) count++; });
+    var after = await scanHar(har, nothing);
+    return { masked: count, skipped: skipped, overLimit: overLimit, remaining: after.findings.length, searchTruncated: found.truncated };
+  }
+
   var core = {
-    buildSaz: buildSaz, scanHar: scanHar, copyHar: copyHar,
+    buildSaz: buildSaz, scanHar: scanHar, maskHar: maskHar, copyHar: copyHar,
     readNetLog: readNetLog, readHar: readHar, readSaz: readSaz, buildHar: buildHar, parseMessage: parseMessage, dechunk: dechunk,
     readMetadata: readMetadata, readTimings: readTimings, isText: isText, SazError: SazError
   };
@@ -1397,6 +1521,7 @@
   var scanArea = document.getElementById('sv-scan-area');
   var scanButton = document.getElementById('sv-scan');
   var scanResults = document.getElementById('sv-scan-results');
+  var mask = document.getElementById('sv-mask');
   var redactLabel = redact.parentNode;
   var sortButtons = Array.prototype.slice.call(document.querySelectorAll('.sv-sort'));
 
@@ -1522,6 +1647,7 @@
   function downloadChanged() { clearScan(); render(); }
   filter.addEventListener('input', downloadChanged);
   redact.addEventListener('change', downloadChanged);
+  mask.addEventListener('change', downloadChanged);
 
   sortButtons.forEach(function (button) {
     button.addEventListener('click', function () {
@@ -1584,9 +1710,10 @@
       ? state.sessions.length + noun
       : state.shown.length + ' of ' + state.sessions.length + noun;
     if (limit < state.shown.length) count.textContent += ' (the first 5,000 are listed; filter to find the rest)';
-    harButton.textContent = (state.log && redact.checked ? 'Download cleaned HAR (' : 'Download HAR (') + exported + ')';
+    var cleaned = redact.checked || mask.checked;
+    harButton.textContent = (state.log && cleaned ? 'Download cleaned HAR (' : 'Download HAR (') + exported + ')';
     harButton.disabled = scanButton.disabled = exported === 0;
-    sazButton.textContent = (redact.checked ? 'Download cleaned SAZ (' : 'Download SAZ (') + exported + ')';
+    sazButton.textContent = (cleaned ? 'Download cleaned SAZ (' : 'Download SAZ (') + exported + ')';
     sazButton.disabled = exported === 0;
   }
 
@@ -1766,6 +1893,8 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
   }
 
+  function hasDownload() { return state.shown.some(function (s) { return !s.isConnect; }); }
+
   // Downloads keep capture order, whatever order the table is in.
   function inCaptureOrder() { return state.shown.slice().sort(function (a, b) { return a.number - b.number; }); }
 
@@ -1774,17 +1903,31 @@
     return state.log ? copyHar(state.log, sessions, options) : buildHar(sessions, options);
   }
 
+  // The HAR to download, with likely secrets masked when that's ticked.
+  async function preparedHar(sessions) {
+    var har = harForDownload(sessions), notes = [];
+    if (mask.checked) {
+      var result = await maskHar(har);
+      notes.push('Masked ' + result.masked + (result.masked === 1 ? ' value.' : ' values.'));
+      if (result.skipped) notes.push('Left ' + result.skipped + ' short or extra ' + (result.skipped === 1 ? 'value' : 'values') + ' unmasked' + (result.overLimit ? ' (the limit is ' + MAX_MASKED_VALUES + ')' : '') + '.');
+      notes.push(result.remaining
+        ? 'The check still finds ' + result.remaining + ' possible ' + (result.remaining === 1 ? 'secret' : 'secrets') + ' in the download, so look through it before you share it.'
+        : 'The check finds no more in the download. It can still miss things.');
+    }
+    return { har: har, notes: notes };
+  }
+
   sazButton.addEventListener('click', async function () {
     var opening = state.opening;
-    var name = state.fileName + (redact.checked ? '-cleaned' : '') + '.saz';
-    var entries = harForDownload(inCaptureOrder()).log.entries;
+    var name = state.fileName + (redact.checked || mask.checked ? '-cleaned' : '') + '.saz';
     sazButton.disabled = true;
     downloadNote.textContent = 'Making the SAZ file\u2026';
     try {
-      var saz = await buildSaz(entries);
+      var prepared = await preparedHar(inCaptureOrder());
+      var saz = await buildSaz(prepared.har.log.entries);
       if (opening !== state.opening) return;
       download(new Blob([saz.bytes], { type: 'application/octet-stream' }), name);
-      var notes = ['Saved ' + saz.count + (saz.count === 1 ? ' session' : ' sessions') + ' to ' + name + '.'];
+      var notes = ['Saved ' + saz.count + (saz.count === 1 ? ' session' : ' sessions') + ' to ' + name + '.'].concat(prepared.notes);
       if (saz.missingBodies) notes.push('Sessions with a body the HAR didn\'t include: ' + saz.missingBodies + '.');
       if (saz.webSockets) notes.push('WebSocket messages aren\'t saved in the SAZ (sessions affected: ' + saz.webSockets + ').');
       if (saz.longLines) notes.push('Sessions with a line of 16 KB or more, which the VioLens app may skip: ' + saz.longLines + '.');
@@ -1792,7 +1935,7 @@
     } catch (e) {
       if (opening === state.opening) downloadNote.textContent = 'The SAZ file couldn\'t be made: ' + (e && e.message ? e.message : e);
     }
-    if (opening === state.opening) sazButton.disabled = false;
+    if (opening === state.opening) sazButton.disabled = !hasDownload();
   });
 
   var scanRun = 0;
@@ -1826,6 +1969,7 @@
       ' It can miss secrets and personal data, so it can\'t show that a file is safe to share.'));
     if (!state.log) scanResults.appendChild(el('p', 'sv-note', 'Only the HAR download was checked, not the SAZ file itself, which can hold more, such as WebSocket messages and CONNECT sessions.'));
     if (result.unsearched) scanResults.appendChild(el('p', 'sv-note', 'Parts that couldn\'t be searched, such as binary or compressed bodies: ' + result.unsearched + '.'));
+    if (mask.checked) scanResults.appendChild(el('p', 'sv-note', 'Masking is ticked, so downloads replace these values with [removed]. Short values can\'t be masked safely, and the download note says what was left.'));
     if (!n) return;
     var items = el('ul', 'sv-findings');
     result.findings.forEach(function (f) {
@@ -1855,11 +1999,21 @@
     downloadNote.textContent = 'Session #' + number + ' is past the 5,000 listed. Filter the list to find it (this clears the check).';
   }
 
-  harButton.addEventListener('click', function () {
-    var har = harForDownload(inCaptureOrder());
-    // A copy of a HAR gets its own name, so it isn't mistaken for the original.
-    var suffix = !state.log ? '' : redact.checked ? '-cleaned' : '-copy';
-    download(new Blob([JSON.stringify(har, null, 2)], { type: 'application/json' }), state.fileName + suffix + '.har');
+  harButton.addEventListener('click', async function () {
+    var opening = state.opening;
+    harButton.disabled = true;
+    downloadNote.textContent = mask.checked ? 'Masking secrets\u2026' : '';
+    try {
+      var prepared = await preparedHar(inCaptureOrder());
+      if (opening !== state.opening) return;
+      // A copy of a HAR gets its own name, so it isn't mistaken for the original.
+      var suffix = !state.log ? '' : (redact.checked || mask.checked) ? '-cleaned' : '-copy';
+      download(new Blob([JSON.stringify(prepared.har, null, 2)], { type: 'application/json' }), state.fileName + suffix + '.har');
+      downloadNote.textContent = prepared.notes.join(' ');
+    } catch (e) {
+      if (opening === state.opening) downloadNote.textContent = 'The HAR file couldn\'t be made: ' + (e && e.message ? e.message : e);
+    }
+    if (opening === state.opening) harButton.disabled = !hasDownload();
   });
 
   document.getElementById('sv-another').addEventListener('click', function () { input.click(); });

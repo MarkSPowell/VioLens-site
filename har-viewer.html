@@ -19,7 +19,7 @@ faq:
       Open the file here, tick **Remove cookies and sign-in headers from downloads**, then click **Download cleaned HAR**. The values of cookie, `Set-Cookie`, `Authorization`, `Proxy-Authorization`, `X-API-Key`, `X-Auth-Token`, CSRF and Amazon security-token headers become `[removed]`, and the cookie lists are emptied. Your original file isn't changed.
   - q: What stays in a cleaned HAR file?
     a: |
-      Everything else: URLs and query strings, request and response bodies, comments, WebSocket messages, other headers and any extra fields. A password in a form body or a token in a URL is still there. Use **Check for leftover secrets** and look through the file before you share it.
+      Everything else: URLs and query strings, request and response bodies, comments, WebSocket messages, other headers and any extra fields. A password in a form body or a token in a URL is still there unless you also tick **Also replace the likely secrets the check finds**, which masks what the check finds and nothing more. Use **Check for leftover secrets** and look through the file before you share it.
   - q: Is it safe to open a HAR file on a website?
     a: |
       Only if the site doesn't upload it. This page reads the file with JavaScript in your browser and sends nothing anywhere. You can confirm that in your browser's developer tools: the Network tab stays empty when you open a file. A HAR file can hold session cookies and passwords, so think twice before uploading one to any site.
@@ -52,7 +52,7 @@ faq:
     <ol>
       <li>Filter the list down to the requests that show the problem, then download only those.</li>
       <li>Tick <strong>Remove cookies and sign-in headers from downloads</strong>.</li>
-      <li>Click <strong>Check for leftover secrets</strong> and look at each result. It points out likely tokens, keys and fields named like passwords. It can miss things, so finding nothing doesn't show a file is safe.</li>
+      <li>Click <strong>Check for leftover secrets</strong> and look at each result. It points out likely tokens, keys and fields named like passwords. It can miss things, so finding nothing doesn't show a file is safe. Tick the masking box to replace what it finds with <code>[removed]</code> in downloads.</li>
       <li>Send the cleaned file to people you trust, and tell them to delete it when they're done.</li>
     </ol>
 
